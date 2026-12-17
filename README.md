@@ -8,7 +8,7 @@ Step 6 (auto-routing, reminders, after-hours queue), Step 7 (canned replies, sum
 
 ```bash
 pip install -r requirements.txt
-streamlit run app.py   # chat /, staff /staff, summary /summary, ticket /ticket; creates data/sourav.db
+streamlit run app.py   # chat /, staff /staff, case /case, summary /summary, ticket /ticket; creates data/sourav.db
 python -m pytest -v    # all tests
 python -m http.server 8080 -d website   # website at http://localhost:8080 (chat needs the app running)
 ```
@@ -66,7 +66,8 @@ A case (STS-0001) is created only after the form is sent with consent ticked and
 | core/ai.py | AI wrapper (swap provider here) |
 | core/bot.py | message handling order |
 | common.py | shared page start-up (settings, database, passcode check) |
-| pages/staff.py | staff dashboard: inbox, case view, reply, note, status, assign, quote, payments |
+| pages/staff.py | staff dashboard: login, KPIs, charts, inbox |
+| pages/case.py | one case: conversation, reply, note, status, assign, quote, payments |
 | core/staff.py | staff actions, each written to the activity log |
 | core/mailer.py | SMTP email for staff replies (Gmail or Hotmail) |
 | core/ticket.py, pages/ticket.py | ticket page: reference + mobile/email check, thread without internal notes, customer reply |

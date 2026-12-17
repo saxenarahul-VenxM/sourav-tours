@@ -169,7 +169,8 @@ def _page(tmp_path, monkeypatch):
     import core.db
     st.cache_resource.clear()
     monkeypatch.setattr(core.db, "DB_PATH", tmp_path / "test.db")
-    return AppTest.from_file(str(ROOT / "pages" / "staff.py"), default_timeout=20)
+    # app.py is the entrypoint, as on the server, so the staff pages can switch to each other
+    return AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).switch_page("pages/staff.py")
 
 
 def test_H12_staff_page_blocked_without_passcode(tmp_path, monkeypatch):
@@ -207,7 +208,12 @@ def test_staff_page_with_passcode_shows_case(tmp_path, monkeypatch):
     assert not app.exception
     assert app.session_state["staff_name"] == "Staff A"
     assert app.dataframe[0].value["Reference"].tolist() == ["STS-0001"]
+    assert not app.text_area  # the case itself opens on its own page
 
+    app.switch_page("pages/case.py")
+    app.query_params["case"] = "STS-0001"
+    app.run()
+    assert not app.exception
     app.text_area[0].set_value("Hello, we have your enquiry.")
     next(b for b in app.button if b.label == "Send").click().run()
     assert not app.exception
@@ -267,3 +273,16 @@ def test_only_proprietor_reassigns_an_assigned_case(conn):
         S.assign(conn, case_id, b["staff_id"], "Staff A", NOW)  # assigned: staff cannot move it
     S.assign(conn, case_id, b["staff_id"], "Virender Yadav", NOW)
     assert conn.execute("SELECT assigned_staff_id FROM cases WHERE case_id = ?", (case_id,)).fetchone()[0] == b["staff_id"]
+
+
+def test_case_page_needs_login_and_a_real_case(tmp_path, monkeypatch):
+    app = _page(tmp_path, monkeypatch)
+    app.switch_page("pages/case.py")
+    app.query_params["case"] = "STS-0001"
+    app.run()  # not logged in: sent to the login card, no case shown
+    assert not app.exception and app.text_input[0].label == "Passcode" and not app.text_area
+    app.session_state["staff_name"] = "Staff A"
+    app.switch_page("pages/case.py")
+    app.query_params["case"] = "STS-9999"
+    app.run()  # no such case: back on the inbox
+    assert not app.exception and not app.text_area and app.metric

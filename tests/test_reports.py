@@ -74,7 +74,8 @@ def _app(tmp_path, monkeypatch, page):
     c = get_conn()
     init_db(c)
     seed_all(c)
-    return c, AppTest.from_file(str(ROOT / "pages" / page), default_timeout=20)
+    # app.py is the entrypoint, as on the server, so the staff pages can switch to each other
+    return c, AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).switch_page(f"pages/{page}")
 
 
 def test_summary_page_locked_without_passcode(tmp_path, monkeypatch):
@@ -93,10 +94,11 @@ def test_summary_page_with_login(tmp_path, monkeypatch):
     assert app.metric[0].value == "1"
 
 
-def test_staff_page_canned_reply_fills_box_but_sends_nothing(tmp_path, monkeypatch):
-    c, app = _app(tmp_path, monkeypatch, "staff.py")
+def test_case_page_canned_reply_fills_box_but_sends_nothing(tmp_path, monkeypatch):
+    c, app = _app(tmp_path, monkeypatch, "case.py")
     new_case(c)
     app.session_state["staff_name"] = "Staff A"
+    app.query_params["case"] = "STS-0001"
     app.run()
     pick = next(s for s in app.selectbox if s.label == "Canned reply")
     pick.set_value("Payment methods").run()
@@ -116,10 +118,11 @@ def test_new_cases_by_day(conn):
     assert reports.new_cases_by_day(conn, NOW.date() - timedelta(days=5), days=2) == [("2026-11-18", 0), ("2026-11-19", 0)]
 
 
-def test_staff_page_resolve_and_delete_from_case_view(tmp_path, monkeypatch):
-    c, app = _app(tmp_path, monkeypatch, "staff.py")
+def test_case_page_resolve_and_delete(tmp_path, monkeypatch):
+    c, app = _app(tmp_path, monkeypatch, "case.py")
     ref = c.execute("SELECT reference FROM cases WHERE case_id = ?", (new_case(c),)).fetchone()[0]
     app.session_state["staff_name"] = "Staff A"
+    app.query_params["case"] = ref
     app.run()
     assert not any(s.label == "Assigned to" for s in app.selectbox)  # auto-assigned: Staff A cannot move it
     next(b for b in app.button if b.label == "Mark resolved").click().run()
@@ -133,3 +136,4 @@ def test_staff_page_resolve_and_delete_from_case_view(tmp_path, monkeypatch):
     assert not app.exception
     assert c.execute("SELECT count(*) FROM cases").fetchone()[0] == 0
     assert c.execute("SELECT count(*) FROM contacts").fetchone()[0] == 0
+    assert any("Inbox and cases" in str(h.proto) for h in app.get("html"))  # the case is gone: back on the inbox
