@@ -130,7 +130,10 @@ def inbox_table():
             st.markdown("\n".join(f"- **{ref}**: {text}" for ref, text in reminders))
 
     with ui.card("inbox"):
-        ui.card_title(f":material/inbox: {view}")
+        with st.container(horizontal=True, vertical_alignment="center", horizontal_alignment="distribute"):
+            ui.card_title(f":material/inbox: {view}")
+            picking = st.toggle("Select cases", key="select_mode",
+                                help="Tick cases to download them as a CSV file")
         rows = S.inbox(conn, view, me["staff_id"])
         if not rows:
             st.info("No cases in this view.", icon=":material/inbox:")
@@ -142,14 +145,25 @@ def inbox_table():
             "Flags": [x for x, on in (("After hours", r["after_hours"]), ("Duplicate", r["duplicate_flag"]),
                                       ("System", r["system_flag"])) if on],
         } for r in rows])
-        picked = st.dataframe(df, hide_index=True, key="inbox_df", on_select="rerun",
-                     selection_mode="single-row",
-                     column_config={"Reference": st.column_config.TextColumn(pinned=True),
-                                    "Flags": st.column_config.ListColumn("Flags")},
-                     alt="Cases in the selected view. Select a row to open the case.")
-        if picked.selection.rows:  # the case opens on its own page; Back to inbox returns here
-            st.switch_page("pages/case.py", query_params={"case": rows[picked.selection.rows[0]]["reference"]})
-        st.caption(f"Select a row to open the case · updated {now:%H:%M:%S}, refreshes every 30 seconds")
+        # Normal: a click on any cell opens that case. Select mode: tick boxes to download, nothing opens.
+        mode = "multi-row" if picking else "single-cell"
+        picked = st.dataframe(df, hide_index=True, key=f"inbox_df_{mode}", on_select="rerun",
+                              selection_mode=mode,
+                              column_config={"Reference": st.column_config.TextColumn(pinned=True),
+                                             "Flags": st.column_config.ListColumn("Flags")},
+                              alt="Cases in the selected view. Click a case to open it.")
+        if not picking:
+            if picked.selection.cells:  # the case opens on its own page; Back to inbox returns here
+                st.switch_page("pages/case.py", query_params={"case": rows[picked.selection.cells[0][0]]["reference"]})
+            st.caption(f"Click a case to open it · updated {now:%H:%M:%S}, refreshes every 30 seconds")
+            return
+        if not picked.selection.rows:
+            st.caption("Tick the cases to download.")
+            return
+        chosen = df.iloc[picked.selection.rows].assign(Flags=lambda d: d["Flags"].str.join(", "))
+        st.download_button(f"Download {len(chosen)} selected (CSV)", chosen.to_csv(index=False),
+                           file_name=f"cases-{now:%Y-%m-%d}.csv", mime="text/csv",
+                           icon=":material/download:", type="primary", on_click="ignore")
 
 
 inbox_table()

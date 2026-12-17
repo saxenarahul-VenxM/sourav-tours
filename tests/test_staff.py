@@ -286,3 +286,19 @@ def test_case_page_needs_login_and_a_real_case(tmp_path, monkeypatch):
     app.query_params["case"] = "STS-9999"
     app.run()  # no such case: back on the inbox
     assert not app.exception and not app.text_area and app.metric
+
+
+def test_inbox_select_mode_opens_no_case_and_asks_to_tick(tmp_path, monkeypatch):
+    app = _page(tmp_path, monkeypatch)
+    from core.db import get_conn, init_db
+    from core.seed import seed_all
+    c = get_conn()
+    init_db(c)
+    seed_all(c)
+    new_case(c)
+    app.session_state["staff_name"] = "Staff A"
+    app.run()
+    assert not app.exception and app.dataframe
+    app.toggle(key="select_mode").set_value(True).run()
+    assert not app.exception and app.dataframe
+    assert "Tick the cases to download." in [c.value for c in app.caption]  # nothing ticked yet
