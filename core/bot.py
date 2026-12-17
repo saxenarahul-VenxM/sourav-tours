@@ -14,8 +14,7 @@ HELP_HINT = "You can ask me about our vehicles, fares, booking, payment or cance
 # asked only at a handoff (booking, complaint, "call me", or a question the bot cannot answer).
 WELCOME = f"Welcome to Sourav Tours & Travels! How can I help you today? {HELP_HINT}"
 GREETING_REPLY = f"Hello! How can I help you today? {HELP_HINT}"
-CONSENT_LINE = ("Main chahta hoon ki Sourav Tours & Travels is query ke liye mujhse mobile ya email "
-                "par contact kare.")
+CONSENT_LINE = "I agree that Sourav Tours & Travels may contact me by mobile or email about this enquiry."
 
 HANDOFF_INTRO = {
     "Complaint or refund dispute": "I'm sorry about this. I'll pass your complaint to our team.",
@@ -72,6 +71,15 @@ def open_booking_form(state):
         state["handoff"] = {"case_type": "Booking", "reason": "Booking enquiry", "high": False,
                             "system_flag": False}
         state["form"] = "booking"
+
+
+def open_complaint_form(state):
+    """'Raise a complaint' button (chat panel or website): High priority, and the customer writes what went
+    wrong in the form, since there is no chat message to read it from."""
+    if not state["reference"]:
+        state["handoff"] = {"case_type": "Complaint", "reason": "Complaint or refund dispute", "high": True,
+                            "system_flag": False, "details": True}
+        state["form"] = "contact"
 
 
 def prefill_from_link(params, vehicles, today):
@@ -221,6 +229,12 @@ def submit_form(conn, state, form, now=None):
     else:
         errors, contact = cases.validate_contact(form)
         booking = None
+    details = (form.get("details") or "").strip()
+    if h.get("details"):
+        if not details:
+            errors.append("Please tell us what went wrong.")
+        elif rules.too_long(details):
+            errors.append(f"Please keep it under {rules.MAX_CHARS} characters.")
     if errors:
         return errors, []
 
@@ -234,6 +248,8 @@ def submit_form(conn, state, form, now=None):
     if state["conversation_id"] is None:  # form opened from the button before any message
         state["conversation_id"] = cases.start_conversation(conn, now)
         cases.add_message(conn, state["conversation_id"], "bot", WELCOME, now)
+    if h.get("details"):  # the complaint text, so staff and the summary see it like a chat message
+        cases.add_message(conn, state["conversation_id"], "customer", details, now)
 
     summary = ai.summarise(cases.customer_texts(conn, state["conversation_id"]))
     ref = cases.create_case(conn, state["conversation_id"], h["case_type"], h["reason"], priority,
@@ -245,5 +261,5 @@ def submit_form(conn, state, form, now=None):
     if h["case_type"] == "Booking":
         text = f"Your enquiry is recorded. Our team will contact you. Reference: {ref}."
     else:
-        text = f"Your query is sent to our team. Reference: {ref}."
+        text = f"Your {h['case_type'].lower()} is sent to our team. Reference: {ref}."  # query or complaint
     return [], [_reply(conn, state, f"{text} {cases.reply_time_text(now)}", now)]

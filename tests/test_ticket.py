@@ -97,11 +97,11 @@ def test_ticket_page_flow(tmp_path, monkeypatch):
     app = AppTest.from_file(str(ROOT / "pages" / "ticket.py"), default_timeout=20).run()
     app.text_input[0].set_value("STS-0001")
     app.text_input[1].set_value("9000000000")
-    app.button[0].click().run()
+    next(b for b in app.button if b.label == "Open ticket").click().run()
     assert ticket.NOT_FOUND in [e.value for e in app.error]
 
     app.text_input[1].set_value("9876543210")
-    app.button[0].click().run()
+    next(b for b in app.button if b.label == "Open ticket").click().run()
     assert not app.exception
     page_text = " ".join(str(getattr(e, "value", "")) for e in app.markdown)
     assert "We have a Crysta for you." in page_text and "SECRET" not in page_text

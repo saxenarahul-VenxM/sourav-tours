@@ -5,7 +5,7 @@ from datetime import date
 import streamlit as st
 
 from common import start
-from core import bot, cases, chat_fare
+from core import bot, cases, chat_fare, rules
 
 st.set_page_config(page_title="Sourav Tours & Travels", page_icon="🚐")
 conn = start()
@@ -25,15 +25,23 @@ def add_replies(replies):
 
 # Opened from the website's chat panel (website/chat.js adds widget=1): the panel already shows
 # the name and contacts, and customers on the website should not see the staff login.
-widget = st.query_params.get("widget") == "1"
+# Kept in the session, so coming back from the ticket page still hides the title and staff login.
+widget = st.session_state.widget = st.query_params.get("widget") == "1" or st.session_state.get("widget", False)
 vehicles = [r["name"] for r in conn.execute("SELECT name FROM vehicles WHERE active = 1")]
+BIGGER_VEHICLE = "Booking enquiry: bigger vehicle needed (group too big for one vehicle)"
 
-# Website enquiry bar (book=1): open the booking form once, pre-filled with what the customer typed.
-if widget and st.query_params.get("book") == "1" and not st.session_state.get("link_used"):
+# Website links open a form once: the enquiry bar (book=1) pre-fills the booking form with what the
+# customer typed; "Raise a complaint" (complaint=1) opens the complaint form.
+link = st.query_params.get("book") == "1" or st.query_params.get("complaint") == "1"
+if widget and link and not st.session_state.get("link_used"):
     st.session_state.link_used = True
-    if not state["reference"]:
+    if st.query_params.get("complaint") == "1":
+        bot.open_complaint_form(state)  # does nothing once this chat already has a reference
+    elif not state["reference"]:
         bot.open_booking_form(state)
         state["prefill"].update(bot.prefill_from_link(st.query_params, vehicles, date.today()))
+        if st.query_params.get("need") == "bigger":  # quote: group too big for one vehicle; staff see this reason
+            state["handoff"]["reason"] = BIGGER_VEHICLE
 
 # ---------- Header and sidebar (not in the website panel: it is narrow and has its own header) ----------
 if not widget:
@@ -94,7 +102,10 @@ if state["form"] == "booking":
     pre_vehicle = vehicles.index(p["preferred_vehicle"]) if p.get("preferred_vehicle") in vehicles else None
     with st.form("booking_form"):
         st.subheader("Trip details")
-        name = st.text_input("Your name *", value=p.get("customer_name", ""))
+        if state["handoff"] and state["handoff"]["reason"] == BIGGER_VEHICLE:
+            st.info("You asked for one bigger vehicle (such as a bus) for your group. "
+                    "Our team checks what is available and gets back to you.", icon=":material/airport_shuttle:")
+        name =st.text_input("Your name *", value=p.get("customer_name", ""))
         mobile = st.text_input("Mobile number *", value=p.get("mobile", ""), placeholder="+91 98XXXXXXXX")
         email = st.text_input("Email (optional)")
         destination = st.text_input("Destination or route *", value=p.get("destination", ""))
@@ -132,7 +143,11 @@ if state["form"] == "booking":
 
 elif state["form"] == "contact":
     with st.form("contact_form"):
-        st.subheader("Your contact details")
+        complaint = state["handoff"].get("details")  # "Raise a complaint" button: ask what went wrong
+        st.subheader("Raise a complaint" if complaint else "Your contact details")
+        details = st.text_area("What went wrong? *", max_chars=rules.MAX_CHARS,
+                               placeholder="Your booking reference (if you have one), the trip date and what happened"
+                               ) if complaint else ""
         name = st.text_input("Your name (optional)")
         mobile = st.text_input("Mobile number", value=state["prefill"].get("mobile", ""),
                                placeholder="+91 98XXXXXXXX")
@@ -141,16 +156,28 @@ elif state["form"] == "contact":
         consent = consent_box()
         if st.form_submit_button("Send to our team", type="primary"):
             errors, replies = bot.submit_form(conn, state, {
-                "name": name, "mobile": mobile, "email": email, "consent": consent})
+                "name": name, "mobile": mobile, "email": email, "consent": consent, "details": details})
             show_errors(errors)
             if replies:
                 add_replies(replies)
                 st.rerun()
 
 elif not state["reference"]:
-    if st.button("Book a trip", type="primary"):
-        bot.open_booking_form(state)
-        st.rerun()
+    # Short labels and compact buttons, so all three fit on one line in the narrow website chat panel
+    st.html("<style>.st-key-chat_actions { gap: 0.5rem; }"
+            ".st-key-chat_actions button { min-height: 2.25rem; padding: 0.25rem 0.875rem; }"
+            ".st-key-chat_actions button p { font-size: 0.875rem; }</style>")
+    with st.container(horizontal=True, key="chat_actions"):
+        if st.button("Book a trip", type="primary"):
+            bot.open_booking_form(state)
+            st.rerun()
+        # Earlier enquiries open on the ticket page (reference number + mobile), so nobody can read
+        # another customer's queries by typing only their mobile number.
+        if st.button("My queries", icon=":material/history:", help="Open my previous queries"):
+            st.switch_page("pages/ticket.py")  # keeps the session, so "Back to chat" returns to this chat
+        if st.button("Complaint", icon=":material/report:", help="Raise a complaint"):
+            bot.open_complaint_form(state)
+            st.rerun()
 
 if state["reference"]:
     st.info(f"Your reference number is **{state['reference']}**. Please note it down to check our "

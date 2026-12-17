@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from core import ai, bot
+from core import ai, bot, cases
 
 DAY = datetime(2026, 11, 24, 11, 0)     # Tuesday 11 AM, inside working hours
 NIGHT = datetime(2026, 11, 24, 22, 0)   # 10 PM
@@ -99,6 +99,21 @@ def test_H9_complaint_high_priority(conn):
     assert errors == []
     row = case_row(conn, state["reference"])
     assert row["type"] == "Complaint" and row["priority"] == "High"
+
+
+def test_complaint_button_asks_what_went_wrong(conn):
+    # "Raise a complaint" (chat or website): no chat message, so the form asks for the details
+    state = bot.new_state()
+    bot.open_complaint_form(state)
+    assert state["form"] == "contact"
+    errors, _ = bot.submit_form(conn, state, {"mobile": "9876543210", "consent": True, "details": " "}, DAY)
+    assert "Please tell us what went wrong." in errors and not state["reference"]
+    errors, replies = bot.submit_form(conn, state, {"mobile": "9876543210", "consent": True,
+                                                    "details": "STS-0003: the car came 2 hours late"}, DAY)
+    assert errors == [] and "Your complaint is sent" in replies[0]["text"]
+    row = case_row(conn, state["reference"])
+    assert row["type"] == "Complaint" and row["priority"] == "High"
+    assert "the car came 2 hours late" in " ".join(cases.customer_texts(conn, state["conversation_id"]))
 
 
 def test_H1_unknown_twice(conn):

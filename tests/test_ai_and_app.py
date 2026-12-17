@@ -63,7 +63,7 @@ def test_chat_page_runs(tmp_path, monkeypatch):
     assert app.chat_message[-1].markdown[0].value == "No. All our vehicles come with a chauffeur."
 
     app.chat_input[0].set_value("Please call me").run()
-    assert app.checkbox[0].label.startswith("Main chahta hoon")
+    assert app.checkbox[0].label.startswith("I agree that Sourav Tours")
     app.text_input[1].set_value("9876543210")
     app.checkbox[0].check()
     send = next(b for b in app.button if b.label == "Send to our team")

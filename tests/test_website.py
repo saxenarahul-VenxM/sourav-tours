@@ -110,6 +110,37 @@ def test_enquiry_link_opens_prefilled_booking_form(tmp_path, monkeypatch):
     assert next(s for s in app.selectbox if s.label == "Preferred vehicle").value == "Ertiga"
 
 
+def test_bigger_vehicle_link_marks_the_enquiry(tmp_path, monkeypatch):
+    # Quote for a group too big for one vehicle -> "Ask for a bigger vehicle" -> staff see that reason
+    import streamlit as st
+    from streamlit.testing.v1 import AppTest
+    import core.db
+    st.cache_resource.clear()
+    monkeypatch.setattr(core.db, "DB_PATH", tmp_path / "test.db")
+    app = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "app.py"), default_timeout=20)
+    for k, v in {"widget": "1", "book": "1", "dest": "Jaipur", "pax": "20", "need": "bigger"}.items():
+        app.query_params[k] = v
+    app.run()
+    assert not app.exception
+    assert app.session_state["chat"]["handoff"]["reason"].startswith("Booking enquiry: bigger vehicle")
+    assert any("bigger vehicle" in i.value for i in app.info)
+
+
+def test_complaint_link_opens_the_complaint_form(tmp_path, monkeypatch):
+    import streamlit as st
+    from streamlit.testing.v1 import AppTest
+    import core.db
+    st.cache_resource.clear()
+    monkeypatch.setattr(core.db, "DB_PATH", tmp_path / "test.db")
+    app = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "app.py"), default_timeout=20)
+    app.query_params["widget"] = "1"
+    app.query_params["complaint"] = "1"
+    app.run()
+    assert not app.exception
+    assert app.session_state["chat"]["handoff"]["case_type"] == "Complaint"
+    assert any(t.label.startswith("What went wrong") for t in app.text_area)
+
+
 def test_chat_js_top_level_names_are_unique():
     # A repeated top-level name is a SyntaxError that stops the whole script: the chat panel,
     # the enquiry bar and the carousel would all stop working.

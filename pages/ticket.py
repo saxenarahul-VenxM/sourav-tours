@@ -14,6 +14,8 @@ ss = st.session_state
 ss.setdefault("ticket_tries", [])
 ss.setdefault("ticket_sent", [])
 
+if st.button("Back to chat", icon=":material/arrow_back:", type="tertiary"):
+    st.switch_page("app.py")  # keeps the session, so the chat is still there
 st.title("Check your ticket")
 st.caption("Sourav Tours & Travels · Phone/WhatsApp +91 9958155377 / +91 9958777249")
 

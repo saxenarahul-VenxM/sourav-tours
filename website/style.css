@@ -57,7 +57,7 @@ main :focus-visible, footer :focus-visible { outline-color: #fff; }  /* visible 
 .topbar.clear .pill-ghost { border-color: #fff; }
 .topbar-inner { display: flex; align-items: center; gap: 2rem; min-height: 72px; }
 .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--ink); margin-right: auto; }
-.logo svg { width: 40px; height: 40px; stroke: none; }
+.logo img { display: block; width: 40px; height: 40px; }
 .brand strong { display: block; font-family: var(--display); font-size: 1.0625rem; }
 .brand small { display: block; color: var(--muted); font-size: 0.75rem; }
 .topbar nav { display: flex; gap: 1.75rem; }
@@ -79,7 +79,7 @@ main :focus-visible, footer :focus-visible { outline-color: #fff; }  /* visible 
 .pill-ghost:hover { border-color: var(--blue); color: var(--blue); }
 .pill-white { background: #fff; color: var(--blue-dark); }
 .pill-white:hover { background: var(--blue-soft); }
-.pill-outline-white { color: #fff; border-color: rgba(255, 255, 255, 0.6); }
+.pill-outline-white { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.6); }  /* transparent: a <button> has a grey default */
 .pill-outline-white:hover { background: rgba(255, 255, 255, 0.12); }
 .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
 
@@ -138,6 +138,8 @@ main :focus-visible, footer :focus-visible { outline-color: #fff; }  /* visible 
 .hero h1 em { color: #FDBA74; font-style: normal; }
 .hero .lead { font-size: 1.0625rem; color: #fff; max-width: 40rem; margin: 0 auto; text-shadow: 0 1px 14px rgba(10, 30, 80, 0.45); }
 .hero .cta-row { justify-content: center; margin-top: 1.5rem; }
+.hero .cta-row { display: grid; grid-template-columns: repeat(2, 1fr); }  /* "Plan my trip" and "WhatsApp us" the same size */
+@media (max-width: 480px) { .hero .cta-row { grid-template-columns: 1fr; width: 100%; } }
 .pill-light { background: #fff; color: var(--blue-dark); box-shadow: 0 10px 30px rgba(15, 32, 80, 0.2); }
 .pill-light:hover { background: var(--blue-soft); }
 .pill-light svg { width: 1em; height: 1em; }
@@ -169,6 +171,10 @@ main :focus-visible, footer :focus-visible { outline-color: #fff; }  /* visible 
 .quote th, .quote td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); text-align: left; }
 .quote td { font-weight: 600; color: var(--blue); }
 .quote small { display: block; margin: 0.75rem 0 1rem; color: var(--muted); font-size: 0.8125rem; }
+.quote-note { margin: 0 0 0.75rem; padding: 0.625rem 0.875rem; border-radius: 12px; background: #FFF7ED; border: 1px solid #FED7AA; color: #9A3412; font-size: 0.875rem; line-height: 1.5; }
+.quote .quote-total th, .quote .quote-total td { border-bottom: 0; font-weight: 700; }
+.quote-map { display: block; width: 100%; height: 320px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--line); }
+.quote-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1.25rem; }
 
 @media (max-width: 960px) {
   .hero { padding-top: 5.75rem; }
@@ -338,9 +344,18 @@ tbody tr:hover { background: var(--bg-soft); }
 .pill-accent:hover { background: #FED7AA; }
 
 /* Trust badges under the hero buttons */
-.trust { list-style: none; padding: 0; margin: 1.25rem 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-.trust li { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.375rem 0.875rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; background: rgba(15, 32, 80, 0.28); border: 1px solid rgba(255, 255, 255, 0.28); backdrop-filter: blur(6px); }
+/* Two equal columns: every chip is as wide as the widest one, so the four line up as a 2x2 block */
+.trust { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+.trust li { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 36px; padding: 0.375rem 0.875rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; background: rgba(15, 32, 80, 0.28); border: 1px solid rgba(255, 255, 255, 0.28); backdrop-filter: blur(6px); }
 .trust svg { width: 1em; height: 1em; color: #FDBA74; }
+@media (max-width: 480px) { .trust { width: 100%; } .trust li { padding-inline: 0.5rem; } }  /* phone: 2x2 still, each label on one line */
+/* One line of four equal chips (~612px) once the text column is 540px+ (1366px laptops and up); the line may run
+   ~70px over the globe, which already sits behind the text. Narrower: the 2x2 block above. */
+.hero-inner { container-type: inline-size; }
+@container (min-width: 540px) {
+  .trust { width: max-content; grid-template-columns: repeat(4, 1fr); }
+  .trust li { font-size: 0.75rem; padding-inline: 0.625rem; white-space: nowrap; }
+}
 
 /* Service cards: one colour each, lift on hover */
 .card { position: relative; overflow: hidden; transition: transform 250ms ease, box-shadow 250ms ease; }
