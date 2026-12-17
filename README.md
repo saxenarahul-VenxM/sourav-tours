@@ -27,7 +27,7 @@ Check a Postgres with `TEST_DATABASE_URL=<url> python -m pytest tests/test_postg
 ## Going live (free)
 
 GitHub (code) → Streamlit Community Cloud (app.py; paste secrets.toml text in Secrets) → Supabase (database)
-→ GitHub Pages: the live website is https://26-rahulsaxena.github.io/sourav-tours-site/ (served from the
+→ GitHub Pages: the live website is https://saxenarahul-venxm.github.io/sourav-tours-site/ (served from the
 public repo `sourav-tours-site`, branch `main`, folder `/`). That repo is a copy of this repo's `website/`
 folder. Edit files in `website/` here, then copy the changed files to `sourav-tours-site` so the live site updates.
 `CHAT_BASE` in website/chat.js is the Streamlit app address (on localhost it uses the local app).

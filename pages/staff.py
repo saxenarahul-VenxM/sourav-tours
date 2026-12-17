@@ -23,7 +23,7 @@ STATUS_BADGE = {"New": "blue", "Assigned": "violet", "In Progress": "orange",
                 "Waiting for Customer": "yellow", "Resolved": "green", "Closed": "gray"}
 PRIORITY_BADGE = {"High": "red", "Medium": "orange", "Low": "gray"}
 PAYMENT_BADGE = {"Due": "gray", "Paid": "green", "Refund due": "orange", "Refunded": "blue"}
-WEBSITE = "https://26-rahulsaxena.github.io/sourav-tours-site/"  # the live website (GitHub Pages)
+WEBSITE = "https://saxenarahul-venxm.github.io/sourav-tours-site/"  # the live website (GitHub Pages)
 
 # ---------- Passcode ----------
 if not ss.get("staff_name"):
