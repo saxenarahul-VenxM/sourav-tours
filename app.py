@@ -44,7 +44,10 @@ if widget and link and not st.session_state.get("link_used"):
             state["handoff"]["reason"] = BIGGER_VEHICLE
 
 # ---------- Header and sidebar (not in the website panel: it is narrow and has its own header) ----------
-if not widget:
+if widget:
+    # The panel is narrow: a smaller root size shrinks all text, inputs and spacing together (Streamlit uses rem)
+    st.html("<style>html { font-size: 14px; } .stForm h3 { font-size: 1.25rem; }</style>")
+else:
     st.title("Sourav Tours & Travels")
     st.caption("Chauffeur-driven vehicles from Delhi · Phone/WhatsApp +91 9958155377 / +91 9958777249 · "
                "souravtours@hotmail.com")
@@ -125,6 +128,9 @@ if state["form"] == "booking":
                 "Total km for the whole trip (if known)", min_value=0, step=10,
                 help="Round trip: from pickup to your destination, your tour there, and back on your return day, "
                      "all together." + (f" {trip_km}" if trip_km else "") + " Leave 0 if you don't know; our team works it out.")
+        with st.expander("Add extra information (optional)", icon=":material/edit_note:"):
+            details = st.text_area("Anything else we should know?", max_chars=rules.MAX_CHARS,
+                                   placeholder="Luggage, child seats, stops on the way, a senior citizen travelling...")
         consent = consent_box()
         if st.form_submit_button("Send enquiry", type="primary"):
             errors, replies = bot.submit_form(conn, state, {
@@ -134,7 +140,7 @@ if state["form"] == "booking":
                 "pickup_time": pickup_time.strftime("%H:%M") if pickup_time else None,
                 "return_date": return_date, "passengers": int(passengers) or None,
                 "preferred_vehicle": preferred_vehicle, "agreed_km": int(agreed_km) or None,
-                "consent": consent,
+                "consent": consent, "details": details,
             })
             show_errors(errors)
             if replies:

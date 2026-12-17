@@ -214,10 +214,15 @@ main :focus-visible, footer :focus-visible { outline-color: #fff; }  /* visible 
 .promo h2 em { color: #FDBA74; }
 .promo p { color: rgba(255, 255, 255, 0.9); }
 .tag { display: inline-block; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; background: rgba(255, 255, 255, 0.16); border-radius: 999px; padding: 0.25rem 0.75rem; margin-bottom: 0.75rem; }
-.stats { list-style: none; margin: 0; padding: 1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow); border: 1px solid var(--line); }
+/* Same dark glass as .promo beside it */
+.stats { list-style: none; margin: 0; padding: 1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; background: rgba(255, 255, 255, 0.1); border-radius: var(--radius-lg); border: 1px solid rgba(255, 255, 255, 0.22); backdrop-filter: blur(12px); }
 .stats li { display: flex; align-items: center; gap: 0.5rem; }
-.stats strong { display: block; color: var(--ink); font-size: 0.9375rem; }
-.stats small { color: var(--muted); font-size: 0.75rem; }
+.stats strong { display: block; color: #fff; font-size: 0.9375rem; }
+.stats small { color: rgba(255, 255, 255, 0.8); font-size: 0.75rem; }
+.stats .stat-icon, .stats .stat-icon.green, .stats .stat-icon.orange { background: rgba(255, 255, 255, 0.14); }
+.stats .stat-icon { color: #BFDBFE; }
+.stats .stat-icon.green { color: #6EE7B7; }
+.stats .stat-icon.orange { color: #FDBA74; }
 .stat-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); flex: none; }
 .stat-icon.green { background: #ECFDF5; color: #047857; }
 .stat-icon.orange { background: #FFF7ED; color: var(--orange); }

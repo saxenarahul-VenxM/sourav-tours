@@ -230,11 +230,10 @@ def submit_form(conn, state, form, now=None):
         errors, contact = cases.validate_contact(form)
         booking = None
     details = (form.get("details") or "").strip()
-    if h.get("details"):
-        if not details:
-            errors.append("Please tell us what went wrong.")
-        elif rules.too_long(details):
-            errors.append(f"Please keep it under {rules.MAX_CHARS} characters.")
+    if h.get("details") and not details:  # the complaint form needs it; elsewhere it is optional extra information
+        errors.append("Please tell us what went wrong.")
+    elif rules.too_long(details):
+        errors.append(f"Please keep it under {rules.MAX_CHARS} characters.")
     if errors:
         return errors, []
 
@@ -248,7 +247,7 @@ def submit_form(conn, state, form, now=None):
     if state["conversation_id"] is None:  # form opened from the button before any message
         state["conversation_id"] = cases.start_conversation(conn, now)
         cases.add_message(conn, state["conversation_id"], "bot", WELCOME, now)
-    if h.get("details"):  # the complaint text, so staff and the summary see it like a chat message
+    if details:  # complaint text or extra information, so staff and the summary see it like a chat message
         cases.add_message(conn, state["conversation_id"], "customer", details, now)
 
     summary = ai.summarise(cases.customer_texts(conn, state["conversation_id"]))

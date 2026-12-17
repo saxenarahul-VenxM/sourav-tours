@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from core import ai, bot, cases
+from core import ai, bot, cases, rules
 
 DAY = datetime(2026, 11, 24, 11, 0)     # Tuesday 11 AM, inside working hours
 NIGHT = datetime(2026, 11, 24, 22, 0)   # 10 PM
@@ -114,6 +114,19 @@ def test_complaint_button_asks_what_went_wrong(conn):
     row = case_row(conn, state["reference"])
     assert row["type"] == "Complaint" and row["priority"] == "High"
     assert "the car came 2 hours late" in " ".join(cases.customer_texts(conn, state["conversation_id"]))
+
+
+def test_booking_extra_information_is_optional_and_saved(conn):
+    state = bot.new_state()
+    bot.open_booking_form(state)
+    errors, _ = bot.submit_form(conn, state, booking_form(details="x" * (rules.MAX_CHARS + 1)), DAY)
+    assert errors and not state["reference"]
+    errors, _ = bot.submit_form(conn, state, booking_form(details="We carry 2 big suitcases"), DAY)
+    assert errors == [] and state["reference"]
+    assert "2 big suitcases" in " ".join(cases.customer_texts(conn, state["conversation_id"]))
+    state = bot.new_state()  # left empty: no error and no extra message
+    bot.open_booking_form(state)
+    assert bot.submit_form(conn, state, booking_form(details=""), DAY)[0] == []
 
 
 def test_H1_unknown_twice(conn):
